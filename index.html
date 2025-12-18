@@ -1,0 +1,1654 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Platform Shooter</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Arial', sans-serif;
+      overflow: hidden;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div id="app" style="width: 100%; height: 100%; position: relative; overflow: hidden;">
+   <canvas id="gameCanvas" style="display: block; width: 100%; height: 100%;"></canvas>
+   <div id="ui-overlay" style="position: absolute; top: 0; left: 0; right: 0; padding: 20px; pointer-events: none; z-index: 10;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+     <div>
+      <h1 id="gameTitle" style="margin: 0; font-size: 28px; color: #ffffff; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);">Platform Shooter</h1>
+      <p id="instructionsText" style="margin: 8px 0 0 0; font-size: 16px; color: #ffffff; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">Arrow keys to move • Space to jump • Click to shoot</p>
+     </div>
+     <div style="text-align: right;">
+      <div id="creditsDisplay" style="font-size: 20px; font-weight: bold; color: #FFD700; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); margin-bottom: 8px;">
+       Credits: 0
+      </div>
+      <div id="healthDisplay" style="font-size: 20px; font-weight: bold; color: #ffffff; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); margin-bottom: 8px;">
+       Health: 100
+      </div>
+      <div id="enemiesDisplay" style="font-size: 18px; color: #ffffff; text-shadow: 2px 2px 4px rgba(0,0,0,0.8);">
+       Enemies: 0
+      </div>
+     </div>
+    </div>
+   </div>
+   <div id="upgradeShop" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.9); z-index: 20; overflow-y: auto; padding: 40px;">
+    <div style="display: flex; flex-direction: column; align-items: center; min-height: 100%;">
+     <h2 style="color: #FFD700; font-size: 48px; margin: 0 0 20px 0; font-family: Arial, sans-serif;">Upgrade Shop</h2>
+     <p id="shopCredits" style="color: #ffffff; font-size: 24px; margin: 0 0 40px 0; font-family: Arial, sans-serif;">Credits: 0</p>
+     <div style="display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; max-width: 1200px;">
+      <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 12px; text-align: center; min-width: 250px;">
+       <h3 style="color: #FFD700; font-size: 28px; margin: 0 0 15px 0; font-family: Arial, sans-serif;">Jetpack</h3>
+       <p style="color: #ffffff; font-size: 16px; margin: 0 0 20px 0; font-family: Arial, sans-serif;">Hold Space in air to fly!<br>
+        Limited fuel that recharges on ground.</p><button id="buyJetpack" style="padding: 12px 30px; font-size: 18px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold; font-family: Arial, sans-serif;">Buy - 50 Credits</button>
+      </div>
+      <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 12px; text-align: center; min-width: 250px;">
+       <h3 style="color: #FFD700; font-size: 28px; margin: 0 0 15px 0; font-family: Arial, sans-serif;">Health Upgrade</h3>
+       <p style="color: #ffffff; font-size: 16px; margin: 0 0 20px 0; font-family: Arial, sans-serif;">Increases max health by 50<br>
+        and fully restores health.</p><button id="buyHealth" style="padding: 12px 30px; font-size: 18px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold; font-family: Arial, sans-serif;">Buy - 30 Credits</button>
+      </div>
+      <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 12px; text-align: center; min-width: 250px;">
+       <h3 style="color: #FFD700; font-size: 28px; margin: 0 0 15px 0; font-family: Arial, sans-serif;">Armor Upgrade</h3>
+       <p style="color: #ffffff; font-size: 16px; margin: 0 0 20px 0; font-family: Arial, sans-serif;">Reduces damage taken by 50%!<br>
+        Can buy up to 500 armor.</p><button id="buyArmor" style="padding: 12px 30px; font-size: 18px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold; font-family: Arial, sans-serif;">Buy - 70 Credits</button>
+      </div>
+      <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 12px; text-align: center; min-width: 250px;">
+       <h3 style="color: #FFD700; font-size: 28px; margin: 0 0 15px 0; font-family: Arial, sans-serif;">Fireball Blaster</h3>
+       <p style="color: #ffffff; font-size: 16px; margin: 0 0 20px 0; font-family: Arial, sans-serif;">Your bullets deal 50 damage<br>
+        instead of 25!</p><button id="buyFireball" style="padding: 12px 30px; font-size: 18px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold; font-family: Arial, sans-serif;">Buy - 40 Credits</button>
+      </div>
+      <div style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 12px; text-align: center; min-width: 250px;">
+       <h3 style="color: #FFD700; font-size: 28px; margin: 0 0 15px 0; font-family: Arial, sans-serif;">Explosive Blaster</h3>
+       <p style="color: #ffffff; font-size: 16px; margin: 0 0 20px 0; font-family: Arial, sans-serif;">Bullets explode on impact,<br>
+        damaging nearby enemies!</p><button id="buyExplosive" style="padding: 12px 30px; font-size: 18px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold; font-family: Arial, sans-serif;">Buy - 10000 Credits</button>
+      </div>
+     </div><button id="continueButton" style="margin-top: 50px; margin-bottom: 40px; padding: 15px 50px; font-size: 22px; background: #2196F3; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold; font-family: Arial, sans-serif;">Continue to Next Level</button>
+    </div>
+   </div>
+   <div id="gameOverScreen" style="display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); z-index: 20; justify-content: center; align-items: center; flex-direction: column;">
+    <h2 id="endMessage" style="color: #ff4444; font-size: 48px; margin: 0 0 30px 0;">Game Over!</h2><button id="restartButton" style="padding: 15px 40px; font-size: 20px; background: #4CAF50; color: white; border: none; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: bold;">Play Again</button>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: "#2C3E50",
+      platform_color: "#34495E",
+      player_color: "#3498DB",
+      enemy_color: "#E74C3C",
+      finish_color: "#2ECC71",
+      game_title: "Platform Shooter",
+      instructions_text: "Arrow keys to move • Space to jump • Click to shoot",
+      win_message: "Victory! You reached the finish line!",
+      font_family: "Arial",
+      font_size: 16
+    };
+
+    let config = {};
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let savedProgress = null;
+
+    const dataHandler = {
+      onDataChanged(data) {
+        if (data.length > 0) {
+          savedProgress = data[0];
+        }
+      }
+    };
+
+    let gameState = {
+      player: { 
+        x: 100, 
+        y: 0, 
+        width: 30, 
+        height: 30, 
+        velocityX: 0, 
+        velocityY: 0, 
+        speed: 5, 
+        jumpPower: 12, 
+        onGround: false,
+        health: 100,
+        maxHealth: 100,
+        armor: 0
+      },
+      platforms: [],
+      enemies: [],
+      armoredEnemies: [],
+      jetpackEnemies: [],
+      bullets: [],
+      enemyBullets: [],
+      healthPacks: [],
+      finishLine: null,
+      currentLevel: 1,
+      totalLevels: 100,
+      gameOver: false,
+      won: false,
+      keys: {},
+      gravity: 0.5,
+      cameraX: 0,
+      lastEnemyShot: {}
+    };
+
+    function resizeCanvas() {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    }
+
+    function generateProceduralLevel(levelNum) {
+      resizeCanvas();
+      
+      // Calculate difficulty scaling
+      const difficultyScale = Math.min(levelNum / 20, 5);
+      const platformCount = Math.floor(12 + difficultyScale * 3);
+      const enemyCount = Math.floor(8 + difficultyScale * 2);
+      const armoredCount = Math.floor(difficultyScale * 0.5);
+      const jetpackCount = Math.floor((levelNum - 10) / 10);
+      
+      gameState.platforms = [];
+      gameState.enemies = [];
+      gameState.armoredEnemies = [];
+      gameState.jetpackEnemies = [];
+      
+      // Generate starting platform
+      gameState.platforms.push({ x: 0, y: canvas.height - 50, width: 300, height: 50 });
+      
+      let currentX = 350;
+      let currentY = canvas.height - 150;
+      
+      // Generate platforms
+      for (let i = 1; i < platformCount; i++) {
+        const platformWidth = 120 + Math.random() * 150;
+        const jumpDistance = 150 + Math.random() * 200;
+        const heightChange = (Math.random() - 0.5) * 200;
+        
+        currentX += jumpDistance;
+        currentY = Math.max(150, Math.min(canvas.height - 100, currentY + heightChange));
+        
+        gameState.platforms.push({
+          x: currentX,
+          y: currentY,
+          width: platformWidth,
+          height: 50
+        });
+      }
+      
+      // Generate regular enemies
+      for (let i = 0; i < enemyCount; i++) {
+        const platformIndex = Math.floor(Math.random() * gameState.platforms.length);
+        const platform = gameState.platforms[platformIndex];
+        
+        gameState.enemies.push({
+          x: platform.x + Math.random() * (platform.width - 25),
+          y: platform.y - 50,
+          width: 25,
+          height: 25,
+          health: 50 + levelNum * 5,
+          maxHealth: 50 + levelNum * 5,
+          active: true
+        });
+      }
+      
+      // Generate armored enemies (levels 7+)
+      if (levelNum >= 7) {
+        for (let i = 0; i < armoredCount; i++) {
+          const platformIndex = Math.floor(Math.random() * gameState.platforms.length);
+          const platform = gameState.platforms[platformIndex];
+          
+          gameState.armoredEnemies.push({
+            x: platform.x + Math.random() * (platform.width - 30),
+            y: platform.y - 60,
+            width: 30,
+            height: 30,
+            health: 120 + levelNum * 3,
+            maxHealth: 120 + levelNum * 3,
+            active: true,
+            shieldActive: false,
+            lastShieldTime: 0
+          });
+        }
+      }
+      
+      // Generate jetpack enemies (levels 10+)
+      if (levelNum >= 10) {
+        for (let i = 0; i < jetpackCount; i++) {
+          const platformIndex = Math.floor(Math.random() * gameState.platforms.length);
+          const platform = gameState.platforms[platformIndex];
+          
+          gameState.jetpackEnemies.push({
+            x: platform.x + Math.random() * (platform.width - 30),
+            y: platform.y - 200,
+            width: 30,
+            height: 30,
+            health: 80 + levelNum * 3,
+            maxHealth: 80 + levelNum * 3,
+            active: true,
+            velocityX: 0,
+            velocityY: 0,
+            charging: false,
+            chargeStartTime: 0,
+            detectionRange: 500
+          });
+        }
+      }
+      
+      // Place finish line at the end
+      const lastPlatform = gameState.platforms[gameState.platforms.length - 1];
+      gameState.finishLine = {
+        x: lastPlatform.x + lastPlatform.width - 100,
+        y: lastPlatform.y - 50,
+        width: 50,
+        height: 50
+      };
+    }
+
+    function loadLevel(levelNum) {
+      gameState.currentLevel = levelNum;
+      resizeCanvas();
+      
+      if (levelNum === 1) {
+        // Level 1 - Introduction
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 400, height: 50 },
+          { x: 450, y: canvas.height - 100, width: 200, height: 50 },
+          { x: 700, y: canvas.height - 150, width: 250, height: 50 },
+          { x: 1000, y: canvas.height - 120, width: 200, height: 50 },
+          { x: 1250, y: canvas.height - 180, width: 300, height: 50 },
+          { x: 1600, y: canvas.height - 140, width: 200, height: 50 },
+          { x: 1850, y: canvas.height - 200, width: 250, height: 50 },
+          { x: 2150, y: canvas.height - 160, width: 300, height: 50 },
+          { x: 2500, y: canvas.height - 220, width: 200, height: 50 },
+          { x: 2750, y: canvas.height - 180, width: 400, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 550, y: canvas.height - 150, width: 25, height: 25, health: 50, maxHealth: 50, active: true },
+          { x: 800, y: canvas.height - 200, width: 25, height: 25, health: 50, maxHealth: 50, active: true },
+          { x: 1100, y: canvas.height - 170, width: 25, height: 25, health: 50, maxHealth: 50, active: true },
+          { x: 1700, y: canvas.height - 190, width: 25, height: 25, health: 50, maxHealth: 50, active: true },
+          { x: 2300, y: canvas.height - 210, width: 25, height: 25, health: 50, maxHealth: 50, active: true }
+        ];
+
+        gameState.armoredEnemies = [];
+        gameState.jetpackEnemies = [];
+
+        gameState.finishLine = { x: 2950, y: canvas.height - 230, width: 50, height: 50 };
+      } else if (levelNum === 2) {
+        // Level 2 - Elevated Challenge
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 350, height: 50 },
+          { x: 400, y: canvas.height - 120, width: 180, height: 50 },
+          { x: 630, y: canvas.height - 190, width: 200, height: 50 },
+          { x: 880, y: canvas.height - 260, width: 180, height: 50 },
+          { x: 1110, y: canvas.height - 200, width: 250, height: 50 },
+          { x: 1410, y: canvas.height - 270, width: 200, height: 50 },
+          { x: 1660, y: canvas.height - 340, width: 250, height: 50 },
+          { x: 1960, y: canvas.height - 280, width: 200, height: 50 },
+          { x: 2210, y: canvas.height - 220, width: 300, height: 50 },
+          { x: 2560, y: canvas.height - 290, width: 200, height: 50 },
+          { x: 2810, y: canvas.height - 360, width: 400, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 480, y: canvas.height - 170, width: 25, height: 25, health: 60, maxHealth: 60, active: true },
+          { x: 720, y: canvas.height - 240, width: 25, height: 25, health: 60, maxHealth: 60, active: true },
+          { x: 1200, y: canvas.height - 250, width: 25, height: 25, health: 60, maxHealth: 60, active: true },
+          { x: 1500, y: canvas.height - 320, width: 25, height: 25, health: 60, maxHealth: 60, active: true },
+          { x: 1750, y: canvas.height - 390, width: 25, height: 25, health: 60, maxHealth: 60, active: true },
+          { x: 2300, y: canvas.height - 270, width: 25, height: 25, health: 60, maxHealth: 60, active: true },
+          { x: 2650, y: canvas.height - 340, width: 25, height: 25, health: 60, maxHealth: 60, active: true }
+        ];
+
+        gameState.armoredEnemies = [];
+        gameState.jetpackEnemies = [];
+
+        gameState.finishLine = { x: 2950, y: canvas.height - 410, width: 50, height: 50 };
+      } else if (levelNum === 3) {
+        // Level 3 - Final Battle
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 300, height: 50 },
+          { x: 350, y: canvas.height - 140, width: 150, height: 50 },
+          { x: 550, y: canvas.height - 230, width: 180, height: 50 },
+          { x: 780, y: canvas.height - 320, width: 150, height: 50 },
+          { x: 980, y: canvas.height - 250, width: 200, height: 50 },
+          { x: 1230, y: canvas.height - 340, width: 180, height: 50 },
+          { x: 1460, y: canvas.height - 430, width: 200, height: 50 },
+          { x: 1710, y: canvas.height - 360, width: 180, height: 50 },
+          { x: 1940, y: canvas.height - 450, width: 200, height: 50 },
+          { x: 2190, y: canvas.height - 380, width: 180, height: 50 },
+          { x: 2420, y: canvas.height - 300, width: 250, height: 50 },
+          { x: 2720, y: canvas.height - 390, width: 200, height: 50 },
+          { x: 2970, y: canvas.height - 480, width: 400, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 420, y: canvas.height - 190, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 640, y: canvas.height - 280, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 870, y: canvas.height - 370, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 1070, y: canvas.height - 300, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 1320, y: canvas.height - 390, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 1550, y: canvas.height - 480, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 1800, y: canvas.height - 410, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 2030, y: canvas.height - 500, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 2280, y: canvas.height - 430, width: 25, height: 25, health: 70, maxHealth: 70, active: true },
+          { x: 2810, y: canvas.height - 440, width: 25, height: 25, health: 70, maxHealth: 70, active: true }
+        ];
+
+        gameState.armoredEnemies = [];
+        gameState.jetpackEnemies = [];
+
+        gameState.finishLine = { x: 3200, y: canvas.height - 530, width: 50, height: 50 };
+      } else if (levelNum === 4) {
+        // Level 4 - Speed Challenge
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 250, height: 50 },
+          { x: 300, y: canvas.height - 130, width: 120, height: 50 },
+          { x: 470, y: canvas.height - 210, width: 140, height: 50 },
+          { x: 660, y: canvas.height - 290, width: 120, height: 50 },
+          { x: 830, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 1030, y: canvas.height - 280, width: 130, height: 50 },
+          { x: 1210, y: canvas.height - 360, width: 140, height: 50 },
+          { x: 1400, y: canvas.height - 440, width: 130, height: 50 },
+          { x: 1580, y: canvas.height - 350, width: 150, height: 50 },
+          { x: 1780, y: canvas.height - 270, width: 140, height: 50 },
+          { x: 1970, y: canvas.height - 350, width: 160, height: 50 },
+          { x: 2180, y: canvas.height - 430, width: 150, height: 50 },
+          { x: 2380, y: canvas.height - 340, width: 170, height: 50 },
+          { x: 2600, y: canvas.height - 420, width: 200, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 360, y: canvas.height - 180, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 540, y: canvas.height - 260, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 730, y: canvas.height - 340, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 900, y: canvas.height - 420, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 1100, y: canvas.height - 330, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 1280, y: canvas.height - 410, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 1470, y: canvas.height - 490, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 1650, y: canvas.height - 400, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 1850, y: canvas.height - 320, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 2040, y: canvas.height - 400, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 2250, y: canvas.height - 480, width: 25, height: 25, health: 75, maxHealth: 75, active: true },
+          { x: 2450, y: canvas.height - 390, width: 25, height: 25, health: 75, maxHealth: 75, active: true }
+        ];
+
+        gameState.armoredEnemies = [];
+        gameState.jetpackEnemies = [];
+        gameState.finishLine = { x: 2750, y: canvas.height - 470, width: 50, height: 50 };
+      } else if (levelNum === 5) {
+        // Level 5 - Vertical Ascent
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 300, height: 50 },
+          { x: 350, y: canvas.height - 150, width: 150, height: 50 },
+          { x: 550, y: canvas.height - 250, width: 150, height: 50 },
+          { x: 350, y: canvas.height - 350, width: 150, height: 50 },
+          { x: 550, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 750, y: canvas.height - 350, width: 150, height: 50 },
+          { x: 950, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 1150, y: canvas.height - 350, width: 150, height: 50 },
+          { x: 1350, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 1550, y: canvas.height - 350, width: 150, height: 50 },
+          { x: 1750, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 1950, y: canvas.height - 350, width: 150, height: 50 },
+          { x: 2150, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 2350, y: canvas.height - 550, width: 300, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 410, y: canvas.height - 200, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 610, y: canvas.height - 300, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 410, y: canvas.height - 400, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 610, y: canvas.height - 500, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 810, y: canvas.height - 400, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 1010, y: canvas.height - 500, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 1210, y: canvas.height - 400, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 1410, y: canvas.height - 500, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 1610, y: canvas.height - 400, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 1810, y: canvas.height - 500, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 2010, y: canvas.height - 400, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 2210, y: canvas.height - 500, width: 25, height: 25, health: 80, maxHealth: 80, active: true },
+          { x: 2450, y: canvas.height - 600, width: 25, height: 25, health: 80, maxHealth: 80, active: true }
+        ];
+
+        gameState.armoredEnemies = [];
+        gameState.jetpackEnemies = [];
+        gameState.finishLine = { x: 2550, y: canvas.height - 600, width: 50, height: 50 };
+      } else if (levelNum === 6) {
+        // Level 6 - Long Journey
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 300, height: 50 },
+          { x: 350, y: canvas.height - 130, width: 150, height: 50 },
+          { x: 550, y: canvas.height - 210, width: 150, height: 50 },
+          { x: 750, y: canvas.height - 290, width: 150, height: 50 },
+          { x: 950, y: canvas.height - 210, width: 150, height: 50 },
+          { x: 1150, y: canvas.height - 290, width: 150, height: 50 },
+          { x: 1350, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 1550, y: canvas.height - 290, width: 150, height: 50 },
+          { x: 1750, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 1950, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 2150, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 2350, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 2550, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 2750, y: canvas.height - 290, width: 150, height: 50 },
+          { x: 2950, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 3150, y: canvas.height - 450, width: 150, height: 50 },
+          { x: 3350, y: canvas.height - 370, width: 150, height: 50 },
+          { x: 3550, y: canvas.height - 450, width: 300, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 410, y: canvas.height - 180, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 610, y: canvas.height - 260, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 810, y: canvas.height - 340, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 1010, y: canvas.height - 260, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 1210, y: canvas.height - 340, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 1410, y: canvas.height - 420, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 1610, y: canvas.height - 340, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 1810, y: canvas.height - 420, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 2010, y: canvas.height - 500, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 2210, y: canvas.height - 420, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 2410, y: canvas.height - 500, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 2610, y: canvas.height - 420, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 2810, y: canvas.height - 340, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 3010, y: canvas.height - 420, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 3210, y: canvas.height - 500, width: 25, height: 25, health: 85, maxHealth: 85, active: true },
+          { x: 3410, y: canvas.height - 420, width: 25, height: 25, health: 85, maxHealth: 85, active: true }
+        ];
+
+        gameState.armoredEnemies = [
+          { x: 1000, y: canvas.height - 260, width: 30, height: 30, health: 120, maxHealth: 120, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 2000, y: canvas.height - 500, width: 30, height: 30, health: 120, maxHealth: 120, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 3000, y: canvas.height - 420, width: 30, height: 30, health: 120, maxHealth: 120, active: true, shieldActive: false, lastShieldTime: 0 }
+        ];
+
+        gameState.jetpackEnemies = [];
+        gameState.finishLine = { x: 3750, y: canvas.height - 500, width: 50, height: 50 };
+      } else if (levelNum === 7) {
+        // Level 7 - Gauntlet
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 280, height: 50 },
+          { x: 330, y: canvas.height - 140, width: 130, height: 50 },
+          { x: 510, y: canvas.height - 230, width: 130, height: 50 },
+          { x: 690, y: canvas.height - 320, width: 130, height: 50 },
+          { x: 870, y: canvas.height - 410, width: 130, height: 50 },
+          { x: 1050, y: canvas.height - 320, width: 130, height: 50 },
+          { x: 1230, y: canvas.height - 410, width: 130, height: 50 },
+          { x: 1410, y: canvas.height - 500, width: 130, height: 50 },
+          { x: 1590, y: canvas.height - 410, width: 130, height: 50 },
+          { x: 1770, y: canvas.height - 500, width: 130, height: 50 },
+          { x: 1950, y: canvas.height - 410, width: 130, height: 50 },
+          { x: 2130, y: canvas.height - 320, width: 130, height: 50 },
+          { x: 2310, y: canvas.height - 410, width: 130, height: 50 },
+          { x: 2490, y: canvas.height - 500, width: 130, height: 50 },
+          { x: 2670, y: canvas.height - 410, width: 130, height: 50 },
+          { x: 2850, y: canvas.height - 500, width: 300, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 380, y: canvas.height - 190, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 560, y: canvas.height - 280, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 740, y: canvas.height - 370, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 920, y: canvas.height - 460, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 1100, y: canvas.height - 370, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 1280, y: canvas.height - 460, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 1460, y: canvas.height - 550, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 1640, y: canvas.height - 460, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 1820, y: canvas.height - 550, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 2000, y: canvas.height - 460, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 2180, y: canvas.height - 370, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 2360, y: canvas.height - 460, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 2540, y: canvas.height - 550, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 2720, y: canvas.height - 460, width: 25, height: 25, health: 90, maxHealth: 90, active: true },
+          { x: 2950, y: canvas.height - 550, width: 25, height: 25, health: 90, maxHealth: 90, active: true }
+        ];
+
+        gameState.armoredEnemies = [
+          { x: 700, y: canvas.height - 320, width: 30, height: 30, health: 130, maxHealth: 130, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 1400, y: canvas.height - 500, width: 30, height: 30, health: 130, maxHealth: 130, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 2100, y: canvas.height - 320, width: 30, height: 30, health: 130, maxHealth: 130, active: true, shieldActive: false, lastShieldTime: 0 }
+        ];
+
+        gameState.jetpackEnemies = [];
+        gameState.finishLine = { x: 3050, y: canvas.height - 550, width: 50, height: 50 };
+      } else if (levelNum === 8) {
+        // Level 8 - The Climb
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 280, height: 50 },
+          { x: 330, y: canvas.height - 160, width: 120, height: 50 },
+          { x: 500, y: canvas.height - 270, width: 120, height: 50 },
+          { x: 330, y: canvas.height - 380, width: 120, height: 50 },
+          { x: 500, y: canvas.height - 490, width: 120, height: 50 },
+          { x: 670, y: canvas.height - 380, width: 120, height: 50 },
+          { x: 840, y: canvas.height - 490, width: 120, height: 50 },
+          { x: 1010, y: canvas.height - 380, width: 120, height: 50 },
+          { x: 1180, y: canvas.height - 490, width: 120, height: 50 },
+          { x: 1350, y: canvas.height - 380, width: 120, height: 50 },
+          { x: 1520, y: canvas.height - 490, width: 120, height: 50 },
+          { x: 1690, y: canvas.height - 380, width: 120, height: 50 },
+          { x: 1860, y: canvas.height - 490, width: 120, height: 50 },
+          { x: 2030, y: canvas.height - 380, width: 120, height: 50 },
+          { x: 2200, y: canvas.height - 490, width: 120, height: 50 },
+          { x: 2370, y: canvas.height - 600, width: 300, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 380, y: canvas.height - 210, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 550, y: canvas.height - 320, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 380, y: canvas.height - 430, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 550, y: canvas.height - 540, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 720, y: canvas.height - 430, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 890, y: canvas.height - 540, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 1060, y: canvas.height - 430, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 1230, y: canvas.height - 540, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 1400, y: canvas.height - 430, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 1570, y: canvas.height - 540, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 1740, y: canvas.height - 430, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 1910, y: canvas.height - 540, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 2080, y: canvas.height - 430, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 2250, y: canvas.height - 540, width: 25, height: 25, health: 95, maxHealth: 95, active: true },
+          { x: 2470, y: canvas.height - 650, width: 25, height: 25, health: 95, maxHealth: 95, active: true }
+        ];
+
+        gameState.armoredEnemies = [
+          { x: 500, y: canvas.height - 380, width: 30, height: 30, health: 135, maxHealth: 135, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 1010, y: canvas.height - 490, width: 30, height: 30, health: 135, maxHealth: 135, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 1690, y: canvas.height - 380, width: 30, height: 30, health: 135, maxHealth: 135, active: true, shieldActive: false, lastShieldTime: 0 }
+        ];
+
+        gameState.jetpackEnemies = [];
+        gameState.finishLine = { x: 2570, y: canvas.height - 650, width: 50, height: 50 };
+      } else if (levelNum === 9) {
+        // Level 9 - Marathon
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 270, height: 50 },
+          { x: 320, y: canvas.height - 140, width: 120, height: 50 },
+          { x: 490, y: canvas.height - 230, width: 120, height: 50 },
+          { x: 660, y: canvas.height - 320, width: 120, height: 50 },
+          { x: 830, y: canvas.height - 230, width: 120, height: 50 },
+          { x: 1000, y: canvas.height - 320, width: 120, height: 50 },
+          { x: 1170, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 1340, y: canvas.height - 320, width: 120, height: 50 },
+          { x: 1510, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 1680, y: canvas.height - 500, width: 120, height: 50 },
+          { x: 1850, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 2020, y: canvas.height - 500, width: 120, height: 50 },
+          { x: 2190, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 2360, y: canvas.height - 320, width: 120, height: 50 },
+          { x: 2530, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 2700, y: canvas.height - 500, width: 120, height: 50 },
+          { x: 2870, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 3040, y: canvas.height - 500, width: 120, height: 50 },
+          { x: 3210, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 3380, y: canvas.height - 500, width: 120, height: 50 },
+          { x: 3550, y: canvas.height - 410, width: 120, height: 50 },
+          { x: 3720, y: canvas.height - 500, width: 120, height: 50 },
+          { x: 3890, y: canvas.height - 590, width: 300, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 370, y: canvas.height - 190, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 540, y: canvas.height - 280, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 710, y: canvas.height - 370, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 880, y: canvas.height - 280, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 1050, y: canvas.height - 370, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 1220, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 1390, y: canvas.height - 370, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 1560, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 1730, y: canvas.height - 550, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 1900, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 2070, y: canvas.height - 550, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 2240, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 2410, y: canvas.height - 370, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 2580, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 2750, y: canvas.height - 550, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 2920, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 3090, y: canvas.height - 550, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 3260, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 3430, y: canvas.height - 550, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 3600, y: canvas.height - 460, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 3770, y: canvas.height - 550, width: 25, height: 25, health: 100, maxHealth: 100, active: true },
+          { x: 3990, y: canvas.height - 640, width: 25, height: 25, health: 100, maxHealth: 100, active: true }
+        ];
+
+        gameState.armoredEnemies = [
+          { x: 1000, y: canvas.height - 320, width: 30, height: 30, health: 140, maxHealth: 140, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 1850, y: canvas.height - 410, width: 30, height: 30, health: 140, maxHealth: 140, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 2700, y: canvas.height - 500, width: 30, height: 30, health: 140, maxHealth: 140, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 3550, y: canvas.height - 410, width: 30, height: 30, health: 140, maxHealth: 140, active: true, shieldActive: false, lastShieldTime: 0 }
+        ];
+
+        gameState.jetpackEnemies = [];
+        gameState.finishLine = { x: 4090, y: canvas.height - 640, width: 50, height: 50 };
+      } else if (levelNum === 10) {
+        // Level 10 - Final Boss Arena
+        gameState.platforms = [
+          { x: 0, y: canvas.height - 50, width: 300, height: 50 },
+          { x: 350, y: canvas.height - 180, width: 140, height: 50 },
+          { x: 540, y: canvas.height - 310, width: 140, height: 50 },
+          { x: 730, y: canvas.height - 440, width: 140, height: 50 },
+          { x: 920, y: canvas.height - 310, width: 140, height: 50 },
+          { x: 1110, y: canvas.height - 440, width: 140, height: 50 },
+          { x: 1300, y: canvas.height - 310, width: 140, height: 50 },
+          { x: 1490, y: canvas.height - 440, width: 140, height: 50 },
+          { x: 1680, y: canvas.height - 310, width: 140, height: 50 },
+          { x: 1870, y: canvas.height - 440, width: 140, height: 50 },
+          { x: 2060, y: canvas.height - 310, width: 140, height: 50 },
+          { x: 2250, y: canvas.height - 440, width: 140, height: 50 },
+          { x: 2440, y: canvas.height - 310, width: 140, height: 50 },
+          { x: 2630, y: canvas.height - 440, width: 140, height: 50 },
+          { x: 2820, y: canvas.height - 570, width: 400, height: 50 }
+        ];
+
+        gameState.enemies = [
+          { x: 410, y: canvas.height - 230, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 600, y: canvas.height - 360, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 790, y: canvas.height - 490, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 980, y: canvas.height - 360, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 1170, y: canvas.height - 490, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 1360, y: canvas.height - 360, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 1550, y: canvas.height - 490, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 1740, y: canvas.height - 360, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 1930, y: canvas.height - 490, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 2120, y: canvas.height - 360, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 2310, y: canvas.height - 490, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 2500, y: canvas.height - 360, width: 25, height: 25, health: 120, maxHealth: 120, active: true },
+          { x: 2690, y: canvas.height - 490, width: 25, height: 25, health: 120, maxHealth: 120, active: true }
+        ];
+
+        gameState.armoredEnemies = [
+          { x: 920, y: canvas.height - 310, width: 30, height: 30, health: 150, maxHealth: 150, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 1490, y: canvas.height - 440, width: 30, height: 30, health: 150, maxHealth: 150, active: true, shieldActive: false, lastShieldTime: 0 },
+          { x: 2060, y: canvas.height - 310, width: 30, height: 30, health: 150, maxHealth: 150, active: true, shieldActive: false, lastShieldTime: 0 }
+        ];
+
+        gameState.jetpackEnemies = [
+          { x: 700, y: canvas.height - 550, width: 30, height: 30, health: 100, maxHealth: 100, active: true, velocityX: 0, velocityY: 0, charging: false, chargeStartTime: 0, detectionRange: 500 },
+          { x: 1300, y: canvas.height - 550, width: 30, height: 30, health: 100, maxHealth: 100, active: true, velocityX: 0, velocityY: 0, charging: false, chargeStartTime: 0, detectionRange: 500 },
+          { x: 1900, y: canvas.height - 550, width: 30, height: 30, health: 100, maxHealth: 100, active: true, velocityX: 0, velocityY: 0, charging: false, chargeStartTime: 0, detectionRange: 500 },
+          { x: 2500, y: canvas.height - 550, width: 30, height: 30, health: 100, maxHealth: 100, active: true, velocityX: 0, velocityY: 0, charging: false, chargeStartTime: 0, detectionRange: 500 }
+        ];
+
+        gameState.finishLine = { x: 3070, y: canvas.height - 620, width: 50, height: 50 };
+      } else {
+        // For levels 11-100, use procedural generation
+        generateProceduralLevel(levelNum);
+      }
+
+      gameState.player.x = 100;
+      gameState.player.y = canvas.height - 100;
+      gameState.player.health = gameState.player.maxHealth;
+      gameState.bullets = [];
+      gameState.enemyBullets = [];
+      gameState.healthPacks = [];
+      gameState.gameOver = false;
+      gameState.won = false;
+      gameState.cameraX = 0;
+      gameState.lastEnemyShot = {};
+      
+      document.getElementById('healthDisplay').textContent = `Health: ${gameState.player.health} | Armor: ${gameState.player.armor}`;
+      document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+      updateEnemyCount();
+      document.getElementById('gameOverScreen').style.display = 'none';
+      document.getElementById('upgradeShop').style.display = 'none';
+    }
+
+    async function saveProgress() {
+      if (!window.dataSdk) return;
+      
+      const progressData = {
+        currentLevel: gameState.currentLevel,
+        totalCredits: gameState.credits,
+        maxHealth: gameState.player.maxHealth,
+        armor: gameState.player.armor,
+        hasJetpack: gameState.player.hasJetpack,
+        hasFireball: gameState.player.hasFireball,
+        hasExplosive: gameState.player.hasExplosive
+      };
+      
+      if (savedProgress) {
+        const result = await window.dataSdk.update({
+          ...savedProgress,
+          ...progressData
+        });
+        if (!result.isOk) {
+          console.error('Failed to save progress');
+        }
+      } else {
+        const result = await window.dataSdk.create(progressData);
+        if (!result.isOk) {
+          console.error('Failed to create save data');
+        }
+      }
+    }
+
+    function loadSavedProgress() {
+      if (savedProgress) {
+        gameState.credits = savedProgress.totalCredits || 0;
+        gameState.player.maxHealth = savedProgress.maxHealth || 100;
+        gameState.player.armor = savedProgress.armor || 0;
+        gameState.player.hasJetpack = savedProgress.hasJetpack || false;
+        gameState.player.hasFireball = savedProgress.hasFireball || false;
+        gameState.player.hasExplosive = savedProgress.hasExplosive || false;
+        gameState.player.jetpackFuel = 100;
+        
+        const startLevel = savedProgress.currentLevel || 1;
+        loadLevel(startLevel);
+      } else {
+        gameState.credits = 0;
+        gameState.player.hasJetpack = false;
+        gameState.player.hasFireball = false;
+        gameState.player.hasExplosive = false;
+        gameState.player.maxHealth = 100;
+        gameState.player.jetpackFuel = 100;
+        loadLevel(1);
+      }
+    }
+
+    function initGame() {
+      loadSavedProgress();
+    }
+
+    function updateEnemyCount() {
+      const activeEnemies = gameState.enemies.filter(e => e.active).length;
+      const activeArmored = gameState.armoredEnemies ? gameState.armoredEnemies.filter(e => e.active).length : 0;
+      const activeJetpack = gameState.jetpackEnemies ? gameState.jetpackEnemies.filter(e => e.active).length : 0;
+      const total = activeEnemies + activeArmored + activeJetpack;
+      document.getElementById('enemiesDisplay').textContent = `Enemies: ${total} | Level: ${gameState.currentLevel}/${gameState.totalLevels}`;
+    }
+
+    function update() {
+      if (gameState.gameOver) return;
+
+      const player = gameState.player;
+
+      // Handle input - Fixed to work correctly
+      if (gameState.keys['ArrowRight']) {
+        player.velocityX = player.speed;
+      } else if (gameState.keys['ArrowLeft']) {
+        player.velocityX = -player.speed;
+      } else {
+        player.velocityX = 0;
+      }
+
+      if ((gameState.keys[' '] || gameState.keys['ArrowUp']) && player.onGround) {
+        player.velocityY = -player.jumpPower;
+        player.onGround = false;
+      }
+
+      // Jetpack logic
+      if (player.hasJetpack && (gameState.keys[' '] || gameState.keys['ArrowUp']) && !player.onGround && player.jetpackFuel > 0) {
+        player.velocityY = -player.jumpPower * 0.5;
+        player.jetpackFuel -= 1.5;
+        if (player.jetpackFuel < 0) player.jetpackFuel = 0;
+      }
+
+      // Recharge jetpack on ground
+      if (player.onGround && player.jetpackFuel < 100) {
+        player.jetpackFuel += 1;
+        if (player.jetpackFuel > 100) player.jetpackFuel = 100;
+      }
+
+      // Apply gravity
+      player.velocityY += gameState.gravity;
+
+      // Update position
+      player.x += player.velocityX;
+      player.y += player.velocityY;
+
+      // Check platform collisions
+      player.onGround = false;
+      for (let platform of gameState.platforms) {
+        if (player.x + player.width > platform.x &&
+            player.x < platform.x + platform.width &&
+            player.y + player.height > platform.y &&
+            player.y + player.height < platform.y + platform.height + player.velocityY + 5) {
+          player.y = platform.y - player.height;
+          player.velocityY = 0;
+          player.onGround = true;
+        }
+      }
+
+      // Update bullets
+      for (let i = gameState.bullets.length - 1; i >= 0; i--) {
+        const bullet = gameState.bullets[i];
+        bullet.x += bullet.velocityX;
+        bullet.y += bullet.velocityY;
+
+        // Remove bullets that are off screen
+        if (bullet.x < gameState.cameraX - 100 || bullet.x > gameState.cameraX + canvas.width + 100 ||
+            bullet.y < -100 || bullet.y > canvas.height + 100) {
+          gameState.bullets.splice(i, 1);
+          continue;
+        }
+
+        // Check bullet collision with enemies
+        let bulletHit = false;
+        for (let enemy of gameState.enemies) {
+          if (enemy.active &&
+              bullet.x + bullet.width > enemy.x &&
+              bullet.x < enemy.x + enemy.width &&
+              bullet.y + bullet.height > enemy.y &&
+              bullet.y < enemy.y + enemy.height) {
+            const damage = player.hasFireball ? 50 : 25;
+            enemy.health -= damage;
+            
+            // Explosive blast damage
+            if (player.hasExplosive) {
+              const explosionRadius = 100;
+              for (let otherEnemy of gameState.enemies) {
+                if (otherEnemy.active && otherEnemy !== enemy) {
+                  const distX = (otherEnemy.x + otherEnemy.width/2) - (enemy.x + enemy.width/2);
+                  const distY = (otherEnemy.y + otherEnemy.height/2) - (enemy.y + enemy.height/2);
+                  const distance = Math.sqrt(distX * distX + distY * distY);
+                  
+                  if (distance < explosionRadius) {
+                    otherEnemy.health -= 30;
+                    if (otherEnemy.health <= 0) {
+                      otherEnemy.active = false;
+                      gameState.credits += 10;
+                      updateEnemyCount();
+                      gameState.healthPacks.push({
+                        x: otherEnemy.x,
+                        y: otherEnemy.y,
+                        width: 20,
+                        height: 20,
+                        active: true
+                      });
+                    }
+                  }
+                }
+              }
+            }
+            
+            if (enemy.health <= 0) {
+              enemy.active = false;
+              gameState.credits += 10;
+              document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+              updateEnemyCount();
+              gameState.healthPacks.push({
+                x: enemy.x,
+                y: enemy.y,
+                width: 20,
+                height: 20,
+                active: true
+              });
+            }
+            gameState.bullets.splice(i, 1);
+            bulletHit = true;
+            break;
+          }
+        }
+
+        // Check bullet collision with armored enemies
+        if (!bulletHit && gameState.armoredEnemies) {
+          for (let armored of gameState.armoredEnemies) {
+            if (armored.active &&
+                bullet.x + bullet.width > armored.x &&
+                bullet.x < armored.x + armored.width &&
+                bullet.y + bullet.height > armored.y &&
+                bullet.y < armored.y + armored.height) {
+              
+              const currentTime = Date.now();
+              
+              if (!armored.shieldActive && currentTime - armored.lastShieldTime > 4000) {
+                armored.shieldActive = true;
+                armored.lastShieldTime = currentTime;
+              }
+              
+              if (armored.shieldActive) {
+                if (currentTime - armored.lastShieldTime > 2000) {
+                  armored.shieldActive = false;
+                }
+              } else {
+                const damage = player.hasFireball ? 50 : 25;
+                armored.health -= damage;
+                
+                if (armored.health <= 0) {
+                  armored.active = false;
+                  gameState.credits += 20;
+                  document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+                  updateEnemyCount();
+                  gameState.healthPacks.push({
+                    x: armored.x,
+                    y: armored.y,
+                    width: 20,
+                    height: 20,
+                    active: true
+                  });
+                }
+              }
+              
+              gameState.bullets.splice(i, 1);
+              bulletHit = true;
+              break;
+            }
+          }
+        }
+
+        // Check bullet collision with jetpack enemies
+        if (!bulletHit && gameState.jetpackEnemies) {
+          for (let jetpackEnemy of gameState.jetpackEnemies) {
+            if (jetpackEnemy.active &&
+                bullet.x + bullet.width > jetpackEnemy.x &&
+                bullet.x < jetpackEnemy.x + jetpackEnemy.width &&
+                bullet.y + bullet.height > jetpackEnemy.y &&
+                bullet.y < jetpackEnemy.y + jetpackEnemy.height) {
+              
+              const damage = player.hasFireball ? 50 : 25;
+              jetpackEnemy.health -= damage;
+              
+              if (jetpackEnemy.health <= 0) {
+                jetpackEnemy.active = false;
+                gameState.credits += 15;
+                document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+                updateEnemyCount();
+                gameState.healthPacks.push({
+                  x: jetpackEnemy.x,
+                  y: jetpackEnemy.y,
+                  width: 20,
+                  height: 20,
+                  active: true
+                });
+              }
+              
+              gameState.bullets.splice(i, 1);
+              bulletHit = true;
+              break;
+            }
+          }
+        }
+      }
+
+      // Enemy AI and shooting
+      const currentTime = Date.now();
+      for (let enemy of gameState.enemies) {
+        if (!enemy.active) continue;
+
+        const distanceToPlayer = Math.abs(enemy.x - player.x);
+        
+        if (distanceToPlayer < 400 && (!gameState.lastEnemyShot[enemy.x] || currentTime - gameState.lastEnemyShot[enemy.x] > 2000)) {
+          const angle = Math.atan2(player.y + player.height/2 - (enemy.y + enemy.height/2), player.x + player.width/2 - (enemy.x + enemy.width/2));
+          gameState.enemyBullets.push({
+            x: enemy.x + enemy.width/2,
+            y: enemy.y + enemy.height/2,
+            width: 6,
+            height: 6,
+            velocityX: Math.cos(angle) * 4,
+            velocityY: Math.sin(angle) * 4
+          });
+          gameState.lastEnemyShot[enemy.x] = currentTime;
+        }
+      }
+
+      // Jetpack enemy AI
+      if (gameState.jetpackEnemies) {
+        for (let jetpackEnemy of gameState.jetpackEnemies) {
+          if (!jetpackEnemy.active) continue;
+
+          const distanceToPlayer = Math.sqrt(
+            Math.pow(player.x - jetpackEnemy.x, 2) + 
+            Math.pow(player.y - jetpackEnemy.y, 2)
+          );
+
+          if (distanceToPlayer < jetpackEnemy.detectionRange) {
+            if (!jetpackEnemy.charging) {
+              jetpackEnemy.charging = true;
+              jetpackEnemy.chargeStartTime = currentTime;
+            }
+
+            const chargeDuration = currentTime - jetpackEnemy.chargeStartTime;
+            
+            if (chargeDuration < 4000) {
+              // Fly towards player
+              const angle = Math.atan2(
+                player.y + player.height/2 - (jetpackEnemy.y + jetpackEnemy.height/2),
+                player.x + player.width/2 - (jetpackEnemy.x + jetpackEnemy.width/2)
+              );
+              jetpackEnemy.velocityX = Math.cos(angle) * 6;
+              jetpackEnemy.velocityY = Math.sin(angle) * 6;
+              
+              jetpackEnemy.x += jetpackEnemy.velocityX;
+              jetpackEnemy.y += jetpackEnemy.velocityY;
+
+              // Check collision with player
+              if (jetpackEnemy.x + jetpackEnemy.width > player.x &&
+                  jetpackEnemy.x < player.x + player.width &&
+                  jetpackEnemy.y + jetpackEnemy.height > player.y &&
+                  jetpackEnemy.y < player.y + player.height) {
+                let damage = 25;
+                if (player.armor > 0) {
+                  damage = Math.floor(damage * 0.5);
+                }
+                player.health -= damage;
+                document.getElementById('healthDisplay').textContent = `Health: ${player.health} | Armor: ${player.armor}`;
+                
+                jetpackEnemy.charging = false;
+                jetpackEnemy.chargeStartTime = 0;
+                
+                if (player.health <= 0) {
+                  endGame(false);
+                }
+              }
+            } else {
+              jetpackEnemy.charging = false;
+              jetpackEnemy.chargeStartTime = 0;
+            }
+          } else {
+            jetpackEnemy.charging = false;
+            jetpackEnemy.velocityX = 0;
+            jetpackEnemy.velocityY = 0;
+          }
+        }
+      }
+
+      // Update enemy bullets
+      for (let i = gameState.enemyBullets.length - 1; i >= 0; i--) {
+        const bullet = gameState.enemyBullets[i];
+        bullet.x += bullet.velocityX;
+        bullet.y += bullet.velocityY;
+
+        if (bullet.x < gameState.cameraX - 100 || bullet.x > gameState.cameraX + canvas.width + 100 ||
+            bullet.y < -100 || bullet.y > canvas.height + 100) {
+          gameState.enemyBullets.splice(i, 1);
+          continue;
+        }
+
+        if (bullet.x + bullet.width > player.x &&
+            bullet.x < player.x + player.width &&
+            bullet.y + bullet.height > player.y &&
+            bullet.y < player.y + player.height) {
+          let damage = 10;
+          if (player.armor > 0) {
+            damage = Math.floor(damage * 0.5);
+          }
+          player.health -= damage;
+          document.getElementById('healthDisplay').textContent = `Health: ${player.health} | Armor: ${player.armor}`;
+          gameState.enemyBullets.splice(i, 1);
+          
+          if (player.health <= 0) {
+            endGame(false);
+          }
+        }
+      }
+
+      // Check health pack collision
+      for (let i = gameState.healthPacks.length - 1; i >= 0; i--) {
+        const pack = gameState.healthPacks[i];
+        if (pack.active &&
+            player.x + player.width > pack.x &&
+            player.x < pack.x + pack.width &&
+            player.y + player.height > pack.y &&
+            player.y < pack.y + pack.height) {
+          player.health = Math.min(player.health + 25, player.maxHealth);
+          document.getElementById('healthDisplay').textContent = `Health: ${player.health} | Armor: ${player.armor}`;
+          gameState.healthPacks.splice(i, 1);
+        }
+      }
+
+      // Check finish line collision
+      if (player.x + player.width > gameState.finishLine.x &&
+          player.x < gameState.finishLine.x + gameState.finishLine.width &&
+          player.y + player.height > gameState.finishLine.y &&
+          player.y < gameState.finishLine.y + gameState.finishLine.height) {
+        if (gameState.currentLevel < gameState.totalLevels) {
+          showUpgradeShop();
+        } else {
+          endGame(true);
+        }
+      }
+
+      // Check if player fell off
+      if (player.y > canvas.height + 100) {
+        endGame(false);
+      }
+
+      // Update camera to follow player
+      gameState.cameraX = player.x - canvas.width / 2 + player.width / 2;
+      if (gameState.cameraX < 0) gameState.cameraX = 0;
+    }
+
+    function draw() {
+      // Clear canvas
+      ctx.fillStyle = config.background_color || defaultConfig.background_color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(-gameState.cameraX, 0);
+
+      // Draw platforms
+      ctx.fillStyle = config.platform_color || defaultConfig.platform_color;
+      for (let platform of gameState.platforms) {
+        ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(platform.x, platform.y, platform.width, platform.height);
+      }
+
+      // Draw finish line
+      ctx.fillStyle = config.finish_color || defaultConfig.finish_color;
+      ctx.fillRect(gameState.finishLine.x, gameState.finishLine.y, gameState.finishLine.width, gameState.finishLine.height);
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(gameState.finishLine.x, gameState.finishLine.y, gameState.finishLine.width, gameState.finishLine.height);
+      
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+          if ((i + j) % 2 === 0) {
+            ctx.fillRect(
+              gameState.finishLine.x + (i * gameState.finishLine.width / 3),
+              gameState.finishLine.y + (j * gameState.finishLine.height / 3),
+              gameState.finishLine.width / 3,
+              gameState.finishLine.height / 3
+            );
+          }
+        }
+      }
+
+      // Draw enemies
+      for (let enemy of gameState.enemies) {
+        if (!enemy.active) continue;
+        
+        ctx.fillStyle = config.enemy_color || defaultConfig.enemy_color;
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(enemy.x, enemy.y, enemy.width, enemy.height);
+        
+        const healthBarWidth = enemy.width;
+        const healthBarHeight = 4;
+        const healthPercent = enemy.health / enemy.maxHealth;
+        
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(enemy.x, enemy.y - 8, healthBarWidth, healthBarHeight);
+        ctx.fillStyle = '#2ECC71';
+        ctx.fillRect(enemy.x, enemy.y - 8, healthBarWidth * healthPercent, healthBarHeight);
+      }
+
+      // Draw armored enemies
+      if (gameState.armoredEnemies) {
+        for (let armored of gameState.armoredEnemies) {
+          if (!armored.active) continue;
+          
+          ctx.fillStyle = '#2ECC71';
+          ctx.fillRect(armored.x, armored.y, armored.width, armored.height);
+          ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(armored.x, armored.y, armored.width, armored.height);
+          
+          const currentTime = Date.now();
+          if (armored.shieldActive && currentTime - armored.lastShieldTime > 2000) {
+            armored.shieldActive = false;
+          }
+          if (!armored.shieldActive && currentTime - armored.lastShieldTime > 4000) {
+            armored.shieldActive = true;
+            armored.lastShieldTime = currentTime;
+          }
+          
+          if (armored.shieldActive) {
+            ctx.strokeStyle = 'rgba(138, 43, 226, 0.8)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(armored.x + armored.width/2, armored.y + armored.height/2, armored.width * 0.8, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.strokeStyle = 'rgba(138, 43, 226, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(armored.x + armored.width/2, armored.y + armored.height/2, armored.width * 0.9, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          
+          const healthBarWidth = armored.width;
+          const healthBarHeight = 4;
+          const healthPercent = armored.health / armored.maxHealth;
+          
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(armored.x, armored.y - 8, healthBarWidth, healthBarHeight);
+          ctx.fillStyle = '#2ECC71';
+          ctx.fillRect(armored.x, armored.y - 8, healthBarWidth * healthPercent, healthBarHeight);
+        }
+      }
+
+      // Draw jetpack enemies
+      if (gameState.jetpackEnemies) {
+        for (let jetpackEnemy of gameState.jetpackEnemies) {
+          if (!jetpackEnemy.active) continue;
+          
+          // Draw orange enemy body
+          ctx.fillStyle = '#FF8C00';
+          ctx.fillRect(jetpackEnemy.x, jetpackEnemy.y, jetpackEnemy.width, jetpackEnemy.height);
+          ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(jetpackEnemy.x, jetpackEnemy.y, jetpackEnemy.width, jetpackEnemy.height);
+          
+          // Draw jetpack flames
+          if (jetpackEnemy.charging) {
+            ctx.fillStyle = '#FF6600';
+            ctx.fillRect(jetpackEnemy.x + 5, jetpackEnemy.y + jetpackEnemy.height, 8, 12);
+            ctx.fillRect(jetpackEnemy.x + 17, jetpackEnemy.y + jetpackEnemy.height, 8, 12);
+            ctx.fillStyle = '#FFFF00';
+            ctx.fillRect(jetpackEnemy.x + 7, jetpackEnemy.y + jetpackEnemy.height, 4, 8);
+            ctx.fillRect(jetpackEnemy.x + 19, jetpackEnemy.y + jetpackEnemy.height, 4, 8);
+            
+            // Draw red charging indicator
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.6)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(jetpackEnemy.x + jetpackEnemy.width/2, jetpackEnemy.y + jetpackEnemy.height/2, jetpackEnemy.width, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          
+          // Draw health bar
+          const healthBarWidth = jetpackEnemy.width;
+          const healthBarHeight = 4;
+          const healthPercent = jetpackEnemy.health / jetpackEnemy.maxHealth;
+          
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(jetpackEnemy.x, jetpackEnemy.y - 8, healthBarWidth, healthBarHeight);
+          ctx.fillStyle = '#FF8C00';
+          ctx.fillRect(jetpackEnemy.x, jetpackEnemy.y - 8, healthBarWidth * healthPercent, healthBarHeight);
+        }
+      }
+
+      // Draw health packs
+      for (let pack of gameState.healthPacks) {
+        if (!pack.active) continue;
+        
+        ctx.fillStyle = '#2ECC71';
+        ctx.fillRect(pack.x, pack.y, pack.width, pack.height);
+        ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pack.x, pack.y, pack.width, pack.height);
+        
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pack.x + pack.width * 0.2, pack.y + pack.height * 0.4, pack.width * 0.6, pack.height * 0.2);
+        ctx.fillRect(pack.x + pack.width * 0.4, pack.y + pack.height * 0.2, pack.width * 0.2, pack.height * 0.6);
+      }
+
+      // Draw bullets
+      for (let bullet of gameState.bullets) {
+        if (gameState.player.hasExplosive) {
+          ctx.fillStyle = '#FF0000';
+          ctx.beginPath();
+          ctx.arc(bullet.x + bullet.width/2, bullet.y + bullet.height/2, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFF00';
+          ctx.beginPath();
+          ctx.arc(bullet.x + bullet.width/2, bullet.y + bullet.height/2, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 100, 0, 0.3)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bullet.x + bullet.width/2, bullet.y + bullet.height/2, 12, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (gameState.player.hasFireball) {
+          ctx.fillStyle = '#FF6600';
+          ctx.beginPath();
+          ctx.arc(bullet.x + bullet.width/2, bullet.y + bullet.height/2, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFF00';
+          ctx.beginPath();
+          ctx.arc(bullet.x + bullet.width/2, bullet.y + bullet.height/2, 3, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = config.player_color || defaultConfig.player_color;
+          ctx.fillRect(bullet.x, bullet.y, bullet.width, bullet.height);
+        }
+      }
+
+      // Draw enemy bullets
+      ctx.fillStyle = config.enemy_color || defaultConfig.enemy_color;
+      for (let bullet of gameState.enemyBullets) {
+        ctx.beginPath();
+        ctx.arc(bullet.x + bullet.width/2, bullet.y + bullet.height/2, bullet.width/2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw player
+      ctx.fillStyle = config.player_color || defaultConfig.player_color;
+      ctx.fillRect(gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height);
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height);
+      
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(gameState.player.x + gameState.player.width, gameState.player.y + gameState.player.height/2 - 2, 8, 4);
+
+      if (gameState.player.hasJetpack && (gameState.keys[' '] || gameState.keys['ArrowUp']) && !gameState.player.onGround && gameState.player.jetpackFuel > 0) {
+        ctx.fillStyle = '#FF6600';
+        ctx.fillRect(gameState.player.x + 5, gameState.player.y + gameState.player.height, 8, 12);
+        ctx.fillRect(gameState.player.x + 17, gameState.player.y + gameState.player.height, 8, 12);
+        ctx.fillStyle = '#FFFF00';
+        ctx.fillRect(gameState.player.x + 7, gameState.player.y + gameState.player.height, 4, 8);
+        ctx.fillRect(gameState.player.x + 19, gameState.player.y + gameState.player.height, 4, 8);
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function showUpgradeShop() {
+      gameState.gameOver = true;
+      document.getElementById('upgradeShop').style.display = 'flex';
+      document.getElementById('shopCredits').textContent = `Credits: ${gameState.credits}`;
+      updateShopButtons();
+    }
+
+    function updateShopButtons() {
+      const jetpackBtn = document.getElementById('buyJetpack');
+      const healthBtn = document.getElementById('buyHealth');
+      const armorBtn = document.getElementById('buyArmor');
+      const fireballBtn = document.getElementById('buyFireball');
+      const explosiveBtn = document.getElementById('buyExplosive');
+
+      if (gameState.player.hasJetpack) {
+        jetpackBtn.textContent = 'Owned';
+        jetpackBtn.disabled = true;
+        jetpackBtn.style.background = '#666';
+      } else {
+        jetpackBtn.disabled = gameState.credits < 50;
+        jetpackBtn.style.background = gameState.credits < 50 ? '#666' : '#4CAF50';
+      }
+
+      if (gameState.player.hasFireball) {
+        fireballBtn.textContent = 'Owned';
+        fireballBtn.disabled = true;
+        fireballBtn.style.background = '#666';
+      } else {
+        fireballBtn.disabled = gameState.credits < 40;
+        fireballBtn.style.background = gameState.credits < 40 ? '#666' : '#4CAF50';
+      }
+
+      if (gameState.player.hasExplosive) {
+        explosiveBtn.textContent = 'Owned';
+        explosiveBtn.disabled = true;
+        explosiveBtn.style.background = '#666';
+      } else {
+        explosiveBtn.disabled = gameState.credits < 10000;
+        explosiveBtn.style.background = gameState.credits < 10000 ? '#666' : '#4CAF50';
+      }
+
+      healthBtn.disabled = gameState.credits < 30;
+      healthBtn.style.background = gameState.credits < 30 ? '#666' : '#4CAF50';
+
+      if (gameState.player.armor >= 500) {
+        armorBtn.textContent = 'Max Armor';
+        armorBtn.disabled = true;
+        armorBtn.style.background = '#666';
+      } else {
+        armorBtn.disabled = gameState.credits < 70;
+        armorBtn.style.background = gameState.credits < 70 ? '#666' : '#4CAF50';
+      }
+    }
+
+    function endGame(won) {
+      gameState.gameOver = true;
+      gameState.won = won;
+      
+      const endMessage = document.getElementById('endMessage');
+      const restartButton = document.getElementById('restartButton');
+      
+      if (won) {
+        endMessage.textContent = config.win_message || defaultConfig.win_message;
+        endMessage.style.color = '#2ECC71';
+        restartButton.textContent = 'Play Again';
+      } else {
+        endMessage.innerHTML = `Game Over!<br><span style="font-size: 24px;">You will respawn at Level ${gameState.currentLevel}</span>`;
+        endMessage.style.color = '#E74C3C';
+        restartButton.textContent = `Restart Level ${gameState.currentLevel}`;
+      }
+      
+      document.getElementById('gameOverScreen').style.display = 'flex';
+    }
+
+    // Event listeners
+    window.addEventListener('keydown', (e) => {
+      gameState.keys[e.key] = true;
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      gameState.keys[e.key] = false;
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (gameState.gameOver) return;
+      
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width) + gameState.cameraX;
+      const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+      
+      const player = gameState.player;
+      const angle = Math.atan2(mouseY - (player.y + player.height/2), mouseX - (player.x + player.width/2));
+      
+      gameState.bullets.push({
+        x: player.x + player.width,
+        y: player.y + player.height/2,
+        width: 8,
+        height: 4,
+        velocityX: Math.cos(angle) * 8,
+        velocityY: Math.sin(angle) * 8
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+
+    document.getElementById('restartButton').addEventListener('click', () => {
+      if (gameState.won) {
+        initGame();
+      } else {
+        loadLevel(gameState.currentLevel);
+      }
+    });
+
+    document.getElementById('buyJetpack').addEventListener('click', async () => {
+      if (gameState.credits >= 50 && !gameState.player.hasJetpack) {
+        gameState.credits -= 50;
+        gameState.player.hasJetpack = true;
+        document.getElementById('shopCredits').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+        updateShopButtons();
+        await saveProgress();
+      }
+    });
+
+    document.getElementById('buyHealth').addEventListener('click', async () => {
+      if (gameState.credits >= 30) {
+        gameState.credits -= 30;
+        gameState.player.maxHealth += 50;
+        gameState.player.health = gameState.player.maxHealth;
+        document.getElementById('shopCredits').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('healthDisplay').textContent = `Health: ${gameState.player.health} | Armor: ${gameState.player.armor}`;
+        updateShopButtons();
+        await saveProgress();
+      }
+    });
+
+    document.getElementById('buyArmor').addEventListener('click', async () => {
+      if (gameState.credits >= 70 && gameState.player.armor < 500) {
+        gameState.credits -= 70;
+        gameState.player.armor = Math.min(gameState.player.armor + 1, 500);
+        document.getElementById('shopCredits').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('healthDisplay').textContent = `Health: ${gameState.player.health} | Armor: ${gameState.player.armor}`;
+        updateShopButtons();
+        await saveProgress();
+      }
+    });
+
+    document.getElementById('buyFireball').addEventListener('click', async () => {
+      if (gameState.credits >= 40 && !gameState.player.hasFireball) {
+        gameState.credits -= 40;
+        gameState.player.hasFireball = true;
+        document.getElementById('shopCredits').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+        updateShopButtons();
+        await saveProgress();
+      }
+    });
+
+    document.getElementById('buyExplosive').addEventListener('click', async () => {
+      if (gameState.credits >= 10000 && !gameState.player.hasExplosive) {
+        gameState.credits -= 10000;
+        gameState.player.hasExplosive = true;
+        document.getElementById('shopCredits').textContent = `Credits: ${gameState.credits}`;
+        document.getElementById('creditsDisplay').textContent = `Credits: ${gameState.credits}`;
+        updateShopButtons();
+        await saveProgress();
+      }
+    });
+
+    document.getElementById('continueButton').addEventListener('click', async () => {
+      document.getElementById('upgradeShop').style.display = 'none';
+      loadLevel(gameState.currentLevel + 1);
+      await saveProgress();
+    });
+
+    async function onConfigChange(newConfig) {
+      const titleElement = document.getElementById('gameTitle');
+      const instructionsElement = document.getElementById('instructionsText');
+      
+      titleElement.textContent = newConfig.game_title || defaultConfig.game_title;
+      instructionsElement.textContent = newConfig.instructions_text || defaultConfig.instructions_text;
+      
+      const customFont = newConfig.font_family || defaultConfig.font_family;
+      const baseFontStack = 'Arial, sans-serif';
+      const baseSize = newConfig.font_size || defaultConfig.font_size;
+      
+      titleElement.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      titleElement.style.fontSize = `${baseSize * 1.75}px`;
+      
+      instructionsElement.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      instructionsElement.style.fontSize = `${baseSize}px`;
+      
+      document.getElementById('healthDisplay').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('healthDisplay').style.fontSize = `${baseSize * 1.25}px`;
+      
+      document.getElementById('enemiesDisplay').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('enemiesDisplay').style.fontSize = `${baseSize * 1.125}px`;
+      
+      document.getElementById('creditsDisplay').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('creditsDisplay').style.fontSize = `${baseSize * 1.125}px`;
+      
+      document.getElementById('endMessage').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('endMessage').style.fontSize = `${baseSize * 3}px`;
+      
+      document.getElementById('restartButton').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('restartButton').style.fontSize = `${baseSize * 1.25}px`;
+      
+      document.getElementById('shopCredits').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('shopCredits').style.fontSize = `${baseSize * 1.25}px`;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.platform_color || defaultConfig.platform_color,
+              set: (value) => {
+                config.platform_color = value;
+                window.elementSdk.setConfig({ platform_color: value });
+              }
+            },
+            {
+              get: () => config.player_color || defaultConfig.player_color,
+              set: (value) => {
+                config.player_color = value;
+                window.elementSdk.setConfig({ player_color: value });
+              }
+            },
+            {
+              get: () => config.enemy_color || defaultConfig.enemy_color,
+              set: (value) => {
+                config.enemy_color = value;
+                window.elementSdk.setConfig({ enemy_color: value });
+              }
+            },
+            {
+              get: () => config.finish_color || defaultConfig.finish_color,
+              set: (value) => {
+                config.finish_color = value;
+                window.elementSdk.setConfig({ finish_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          ["instructions_text", config.instructions_text || defaultConfig.instructions_text],
+          ["win_message", config.win_message || defaultConfig.win_message]
+        ])
+      });
+      
+      config = window.elementSdk.config;
+    }
+
+    async function initializeApp() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (!result.isOk) {
+          console.error('Failed to initialize data SDK');
+        }
+      }
+      initGame();
+      gameLoop();
+    }
+
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9afb5913347176d9',t:'MTc2NjAyNjE3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
